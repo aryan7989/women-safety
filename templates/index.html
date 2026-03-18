@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Women Safety App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+
+    <style>
+      :root{
+        --bg:#0b1020;
+        --panel:rgba(255,255,255,.06);
+        --panel2:rgba(255,255,255,.1);
+        --text:#eef2ff;
+        --muted:rgba(238,242,255,.7);
+        --danger:#ff2d55;
+        --ok:#2ee59d;
+        --warn:#ffb020;
+        --shadow: 0 10px 25px rgba(0,0,0,.35);
+        --radius: 16px;
+      }
+      *{ box-sizing: border-box; }
+      body{
+        margin:0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+        background: radial-gradient(1000px 700px at 20% -10%, rgba(255,45,85,.25), transparent 55%),
+                    radial-gradient(800px 600px at 100% 0%, rgba(46,229,157,.18), transparent 55%),
+                    var(--bg);
+        color: var(--text);
+      }
+      a{ color:inherit; }
+      .app{
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 16px;
+        padding-bottom: 120px;
+      }
+      .topbar{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        padding: 12px 12px;
+        border-radius: var(--radius);
+        background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+        box-shadow: var(--shadow);
+        position: sticky;
+        top: 12px;
+        z-index: 10;
+        backdrop-filter: blur(10px);
+      }
+      .brand{
+        display:flex;
+        align-items:center;
+        gap:10px;
+        min-width:0;
+      }
+      .badge{
+        width: 40px; height: 40px;
+        border-radius: 12px;
+        display:grid; place-items:center;
+        background: rgba(255,45,85,.22);
+        border:1px solid rgba(255,45,85,.25);
+      }
+      .brand h1{
+        font-size: 16px;
+        margin:0;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .status{
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .grid{
+        display:grid;
+        grid-template-columns: 1.6fr 1fr;
+        gap: 16px;
+        margin-top: 16px;
+      }
+      @media (max-width: 900px){
+        .grid{ grid-template-columns: 1fr; }
+      }
+      .card{
+        border-radius: var(--radius);
+        background: rgba(255,255,255,.06);
+        border:1px solid rgba(255,255,255,.09);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .cardHeader{
+        padding: 12px 14px;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap: 10px;
+        background: rgba(255,255,255,.05);
+        border-bottom: 1px solid rgba(255,255,255,.07);
+      }
+      .cardHeader h2{
+        font-size: 14px;
+        margin:0;
+        letter-spacing: .2px;
+      }
+      .cardBody{ padding: 14px; }
+      #map{
+        width:100%;
+        height: 62vh;
+        min-height: 380px;
+      }
+      .pillRow{
+        display:flex;
+        flex-wrap:wrap;
+        gap: 10px;
+      }
+      .pill{
+        padding: 8px 10px;
+        border-radius: 999px;
+        background: rgba(255,255,255,.06);
+        border:1px solid rgba(255,255,255,.10);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .btnRow{
+        display:grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .btn{
+        border:0;
+        border-radius: 14px;
+        padding: 12px 12px;
+        background: rgba(255,255,255,.08);
+        border:1px solid rgba(255,255,255,.10);
+        color: var(--text);
+        font-weight: 650;
+        cursor:pointer;
+        transition: transform .05s ease, background .2s ease, border-color .2s ease;
+      }
+      .btn:active{ transform: translateY(1px); }
+      .btnDanger{
+        background: linear-gradient(180deg, rgba(255,45,85,.95), rgba(255,45,85,.7));
+        border-color: rgba(255,45,85,.45);
+      }
+      .btnOk{
+        background: linear-gradient(180deg, rgba(46,229,157,.9), rgba(46,229,157,.55));
+        border-color: rgba(46,229,157,.4);
+        color: #04130d;
+      }
+      .btnGhost{
+        background: rgba(255,255,255,.06);
+      }
+      .btnSmall{
+        padding: 10px 10px;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .fullRow{ grid-column: 1 / -1; }
+      .muted{ color: var(--muted); font-size: 12px; line-height: 1.4; }
+      .fieldRow{ display:flex; gap: 10px; }
+      .fieldRow > *{ flex: 1; }
+      input, textarea, select{
+        width:100%;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border:1px solid rgba(255,255,255,.12);
+        background: rgba(0,0,0,.2);
+        color: var(--text);
+        outline: none;
+      }
+      textarea{ resize: vertical; min-height: 80px; }
+      .list{
+        display:flex;
+        flex-direction:column;
+        gap: 10px;
+      }
+      .item{
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: rgba(255,255,255,.05);
+        border: 1px solid rgba(255,255,255,.10);
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap: 10px;
+      }
+      .itemTitle{ font-weight: 650; font-size: 13px; }
+      .itemSub{ font-size: 12px; color: var(--muted); }
+      .tinyBtn{
+        padding: 8px 10px;
+        border-radius: 12px;
+        border:1px solid rgba(255,255,255,.12);
+        background: rgba(255,255,255,.06);
+        color: var(--text);
+        cursor:pointer;
+      }
+      .sosFloating{
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        width: 78px;
+        height: 78px;
+        border-radius: 999px;
+        border: 0;
+        background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.35), transparent 45%),
+                    linear-gradient(180deg, rgba(255,45,85,1), rgba(255,45,85,.75));
+        box-shadow: 0 18px 35px rgba(255,45,85,.28);
+        color: #fff;
+        font-weight: 900;
+        letter-spacing:.5px;
+        cursor:pointer;
+        z-index: 50;
+      }
+      .toast{
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 18px;
+        z-index: 60;
+        max-width: min(560px, calc(100vw - 24px));
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: rgba(0,0,0,.55);
+        border: 1px solid rgba(255,255,255,.12);
+        backdrop-filter: blur(10px);
+        box-shadow: var(--shadow);
+        display:none;
+        font-size: 13px;
+      }
+      .modalBackdrop{
+        position: fixed; inset:0;
+        background: rgba(0,0,0,.55);
+        display:none;
+        z-index: 80;
+      }
+      .modal{
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%,-50%);
+        width: min(520px, calc(100vw - 24px));
+        border-radius: 18px;
+        background: rgba(14,20,40,.92);
+        border: 1px solid rgba(255,255,255,.10);
+        box-shadow: var(--shadow);
+        padding: 14px;
+        display:none;
+        z-index: 90;
+        backdrop-filter: blur(10px);
+      }
+      .modal h3{ margin: 4px 0 10px; font-size: 15px; }
+      .modalActions{ display:flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+      .callScreen{
+        position: fixed; inset:0;
+        display:none;
+        z-index: 95;
+        background: radial-gradient(800px 600px at 50% 0%, rgba(255,255,255,.08), transparent 55%),
+                    linear-gradient(180deg, rgba(0,0,0,.92), rgba(10,10,20,.95));
+        color: #fff;
+        padding: 20px;
+      }
+      .callTop{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:12px;
+      }
+      .callName{ font-size: 22px; font-weight: 800; }
+      .callTimer{ color: rgba(255,255,255,.75); font-size: 13px; }
+      .callButtons{
+        position: absolute;
+        left: 50%;
+        bottom: 32px;
+        transform: translateX(-50%);
+        display:flex;
+        gap: 14px;
+      }
+      .callBtn{
+        width: 74px;
+        height: 74px;
+        border-radius: 999px;
+        border: 0;
+        cursor:pointer;
+        font-weight: 800;
+        box-shadow: var(--shadow);
+      }
+      .callEnd{ background: rgba(255,45,85,.92); color:#fff; }
+      .callMute{ background: rgba(255,255,255,.12); color:#fff; }
+      .strobeOn{
+        animation: strobe 140ms steps(1) infinite;
+      }
+      @keyframes strobe{
+        0%{ background: #fff; color:#000; }
+        50%{ background: #000; color:#fff; }
+        100%{ background: #fff; color:#000; }
+      }
+    </style>
+</head>
+
+<body>
+<div class="app" id="appRoot">
+  <div class="topbar">
+    <div class="brand">
+      <div class="badge">🛡️</div>
+      <div style="min-width:0">
+        <h1>Women Safety App</h1>
+        <div class="status" id="statusLine">Ready. Location permission required for SOS.</div>
+      </div>
+    </div>
+    <div class="pillRow">
+      <div class="pill" id="locPill">📍 Location: unknown</div>
+      <div class="pill" id="trackPill">🛰️ Live tracking: OFF</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="cardHeader">
+        <h2>Live Map</h2>
+        <div class="pillRow">
+          <span class="pill" id="safeCountPill">Safe places: —</span>
+          <span class="pill" id="crimeCountPill">Risk markers: —</span>
+        </div>
+      </div>
+      <div id="map"></div>
+      <div class="cardBody">
+        <div class="btnRow">
+          <button class="btn btnSmall btnOk" onclick="centerOnMe()">Center on me</button>
+          <button class="btn btnSmall btnGhost" onclick="loadNearby()">Nearby safe places</button>
+          <button class="btn btnSmall btnGhost" onclick="toggleLiveTracking()">Toggle live tracking</button>
+          <button class="btn btnSmall btnGhost" onclick="shareLiveLink()">Share live link</button>
+        </div>
+        <div class="muted" style="margin-top:10px">
+          Tip: Nearby places use OpenStreetMap search. If it fails, it’s usually a network/Overpass limit—try again.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cardHeader"><h2>One-tap SOS</h2></div>
+      <div class="cardBody">
+        <div class="fieldRow">
+          <input id="noteInput" placeholder="Optional note (e.g., 'following me', 'in cab')" />
+          <button class="btn btnDanger" onclick="sendSOS('sos')">Send SOS</button>
+        </div>
+        <div class="muted" style="margin-top:10px">
+          SOS sends your current location to the backend (Telegram if configured) plus your saved emergency contacts.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cardHeader"><h2>Smart Triggers</h2></div>
+      <div class="cardBody">
+        <div class="btnRow">
+          <button class="btn btnSmall btnGhost" id="voiceBtn" onclick="toggleVoice()">Voice trigger: OFF</button>
+          <button class="btn btnSmall btnGhost" id="shakeBtn" onclick="toggleShake()">Shake trigger: OFF</button>
+        </div>
+        <div class="muted" style="margin-top:10px">
+          Voice listens for “help / emergency / sos”. Shake needs motion permission (mobile browsers may prompt).
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cardHeader"><h2>Quick Tools</h2></div>
+      <div class="cardBody">
+        <div class="btnRow">
+          <button class="btn btnSmall btnGhost" id="sirenBtn" onclick="toggleSiren()">Siren</button>
+          <button class="btn btnSmall btnGhost" id="strobeBtn" onclick="toggleStrobe()">Strobe</button>
+          <button class="btn btnSmall btnGhost" onclick="startFakeCall()">Fake call</button>
+          <button class="btn btnSmall btnGhost" onclick="copyEmergencyScript()">Copy emergency script</button>
+        </div>
+        <div class="muted" style="margin-top:10px">
+          Siren uses your speaker (may require a tap). Strobe flashes the screen (not camera flashlight).
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cardHeader"><h2>Emergency Contacts</h2></div>
+      <div class="cardBody">
+        <div class="fieldRow">
+          <input id="contactName" placeholder="Name (e.g., Mom)" />
+          <input id="contactPhone" placeholder="Phone (e.g., +91...)" />
+        </div>
+        <div style="margin-top:10px" class="btnRow">
+          <button class="btn btnSmall btnOk" onclick="addContact()">Add contact</button>
+          <button class="btn btnSmall btnGhost" onclick="clearContacts()">Clear</button>
+        </div>
+        <div class="list" id="contactsList" style="margin-top:12px"></div>
+        <div class="muted" style="margin-top:10px">
+          Contacts are saved on this device (localStorage). For production mobile apps, store securely and sync to user accounts.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cardHeader"><h2>Safety Assistant</h2></div>
+      <div class="cardBody">
+        <textarea id="chatInput" placeholder="Ask: 'nearest police', 'how to use fake call', 'send sos'..."></textarea>
+        <div class="btnRow" style="margin-top:10px">
+          <button class="btn btnSmall btnOk" onclick="sendChat()">Send</button>
+          <button class="btn btnSmall btnGhost" onclick="quickChat('nearest safe place')">Nearest safe place</button>
+          <button class="btn btnSmall btnGhost" onclick="quickChat('what should I do if I feel unsafe')">What should I do now?</button>
+          <button class="btn btnSmall btnGhost" onclick="quickChat('send sos')">Send SOS</button>
+        </div>
+        <div class="item" style="margin-top:12px">
+          <div>
+            <div class="itemTitle">Assistant</div>
+            <div class="itemSub" id="chatReply">Hi. Turn on location, add contacts, and keep SOS ready.</div>
+          </div>
+          <button class="tinyBtn" onclick="openInfo()">Info</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="sosFloating" onclick="sendSOS('sos_floating')">SOS</button>
+<div class="toast" id="toast"></div>
+
+<div class="modalBackdrop" id="modalBackdrop"></div>
+<div class="modal" id="modal">
+  <h3 id="modalTitle">Info</h3>
+  <div class="muted" id="modalBody"></div>
+  <div class="modalActions">
+    <button class="btn btnSmall btnGhost" onclick="closeModal()">Close</button>
+  </div>
+</div>
+
+<div class="callScreen" id="callScreen">
+  <div class="callTop">
+    <div>
+      <div class="callName" id="callName">Incoming call</div>
+      <div class="callTimer" id="callTimer">Ringing…</div>
+    </div>
+    <button class="tinyBtn" onclick="endFakeCall()">End</button>
+  </div>
+  <div class="callButtons">
+    <button class="callBtn callMute" onclick="toggleFakeMute()">Mute</button>
+    <button class="callBtn callEnd" onclick="endFakeCall()">End</button>
+  </div>
+</div>
+
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+  crossorigin=""
+></script>
+
+<script>
+  const state = {
+    map: null,
+    meMarker: null,
+    meCircle: null,
+    crimeLayer: null,
+    safeLayer: null,
+    districtLayer: null,
+    districts: [],
+    currentRisk: null, // "low" | "medium" | "high" | null
+    lastPos: null,
+    watchId: null,
+    watchMode: null, // "manual" | "auto" | null
+    voiceOn: false,
+    shakeOn: false,
+    strobeOn: false,
+    sirenOn: false,
+    sirenCtx: null,
+    sirenOsc: null,
+    sirenGain: null,
+    fakeMuted: false,
+    fakeCallTimer: null,
+    fakeCallStart: null,
+    speechRec: null,
+    shakeLast: 0,
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function toast(msg){
+    const el = $("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => (el.style.display = "none"), 2600);
+  }
+
+  function setStatus(msg){ $("statusLine").textContent = msg; }
+
+  function setLocPill(pos){
+    if(!pos){ $("locPill").textContent = "📍 Location: unknown"; return; }
+    const {latitude, longitude, accuracy} = pos.coords;
+    $("locPill").textContent = `📍 ${latitude.toFixed(5)}, ${longitude.toFixed(5)} (±${Math.round(accuracy)}m)`;
+  }
+
+  function getContacts(){
+    try{
+      return JSON.parse(localStorage.getItem("ws_contacts") || "[]") || [];
+    }catch{ return []; }
+  }
+
+  function saveContacts(list){
+    localStorage.setItem("ws_contacts", JSON.stringify(list));
+    renderContacts();
+  }
+
+  function renderContacts(){
+    const list = getContacts();
+    const root = $("contactsList");
+    root.innerHTML = "";
+    if(list.length === 0){
+      const empty = document.createElement("div");
+      empty.className = "muted";
+      empty.textContent = "No contacts yet. Add at least 1 trusted person.";
+      root.appendChild(empty);
+      return;
+    }
+    for(const c of list){
+      const row = document.createElement("div");
+      row.className = "item";
+      const left = document.createElement("div");
+      left.innerHTML = `<div class="itemTitle">${escapeHtml(c.name || "Contact")}</div>
+                        <div class="itemSub">${escapeHtml(c.phone || "")}</div>`;
+      const del = document.createElement("button");
+      del.className = "tinyBtn";
+      del.textContent = "Remove";
+      del.onclick = () => {
+        saveContacts(list.filter(x => x.id !== c.id));
+        toast("Contact removed");
+      };
+      row.appendChild(left);
+      row.appendChild(del);
+      root.appendChild(row);
+    }
+  }
+
+  function addContact(){
+    const name = $("contactName").value.trim();
+    const phone = $("contactPhone").value.trim();
+    if(!name && !phone){ toast("Enter a name or phone"); return; }
+    const list = getContacts();
+    list.unshift({ id: crypto.randomUUID?.() || String(Date.now()), name, phone });
+    saveContacts(list.slice(0, 10));
+    $("contactName").value = "";
+    $("contactPhone").value = "";
+    toast("Contact added");
+  }
+
+  function clearContacts(){
+    localStorage.removeItem("ws_contacts");
+    renderContacts();
+    toast("Contacts cleared");
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+  }
+
+  async function getCurrentPosition(){
+    if(!navigator.geolocation) throw new Error("Geolocation not supported");
+    return await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy:true, timeout: 12000 });
+    });
+  }
+
+  function ensureMap(){
+    if(state.map) return;
+    state.map = L.map("map", { zoomControl: true }).setView([22.0, 78.0], 5);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(state.map);
+    state.crimeLayer = L.layerGroup().addTo(state.map);
+    state.safeLayer = L.layerGroup().addTo(state.map);
+    state.districtLayer = L.layerGroup().addTo(state.map);
+  }
+
+  async function init(){
+    ensureMap();
+    renderContacts();
+    await loadCrimes();
+    await loadDistricts();
+    try{
+      const pos = await getCurrentPosition();
+      onLocation(pos);
+      centerOnMe();
+      setStatus("Location acquired. SOS is ready.");
+    }catch(e){
+      setStatus("Location blocked. Enable location permission for map + SOS.");
+      toast("Enable location permission for SOS");
+    }
+  }
+
+  function onLocation(pos){
+    state.lastPos = pos;
+    setLocPill(pos);
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+    if(!state.meMarker){
+      state.meMarker = L.marker([lat,lng], { title: "You" }).addTo(state.map);
+      state.meCircle = L.circle([lat,lng], { radius: pos.coords.accuracy, color:"#2ee59d", fillColor:"#2ee59d", fillOpacity:0.12 }).addTo(state.map);
+    }else{
+      state.meMarker.setLatLng([lat,lng]);
+      state.meCircle.setLatLng([lat,lng]);
+      state.meCircle.setRadius(pos.coords.accuracy);
+    }
+    updateRiskAuto(lat, lng);
+  }
+
+  function centerOnMe(){
+    if(!state.lastPos){ toast("Location not available yet"); return; }
+    const {latitude, longitude} = state.lastPos.coords;
+    state.map.setView([latitude, longitude], 15, { animate:true });
+  }
+
+  async function loadCrimes(){
+    try{
+      const res = await fetch("/api/crimes");
+      const data = await res.json();
+      state.crimeLayer.clearLayers();
+      const points = data.points || [];
+      for(const p of points.slice(0, 600)){
+        const level = String(p.crime || "").toLowerCase();
+        const color = level.includes("high") ? "#ff2d55" : level.includes("medium") ? "#ffb020" : "#6aa6ff";
+        const m = L.circleMarker([p.lat, p.lng], { radius: 5, color, weight:1, fillColor: color, fillOpacity: 0.55 });
+        m.bindPopup(`<b>${escapeHtml(p.crime || "Risk")}</b>`);
+        m.addTo(state.crimeLayer);
+      }
+      $("crimeCountPill").textContent = `Risk markers: ${points.length}`;
+    }catch{
+      $("crimeCountPill").textContent = "Risk markers: unavailable";
+    }
+  }
+
+  async function loadDistricts(){
+    try{
+      const res = await fetch("/api/districts");
+      const data = await res.json();
+      const feats = data.features || [];
+      state.districts = feats;
+      state.districtLayer.clearLayers();
+      L.geoJSON(feats, {
+        style: (feature) => {
+          const c = feature.properties?.color || "#2ee59d";
+          return {
+            color: c,
+            weight: 1,
+            fillOpacity: 0.18,
+            opacity: 0.9,
+          };
+        },
+        onEachFeature: (feature, layer) => {
+          const p = feature.properties || {};
+          const name = `${p.district || "District"}, ${p.state || ""}`;
+          const risk = (p.risk_level || "").toString();
+          const score = p.score ?? "";
+          const inc = p.incidents ?? 0;
+          layer.bindPopup(
+            `<b>${escapeHtml(name)}</b><br>` +
+            `Risk: ${escapeHtml(risk)}<br>` +
+            `Score: ${escapeHtml(score)}<br>` +
+            `Incidents used: ${escapeHtml(inc)}`
+          );
+        },
+      }).addTo(state.districtLayer);
+    }catch{
+      // District overlay is optional; ignore failures
+    }
+  }
+
+  function getRiskAt(lat, lng){
+    // Rough point-in-bbox using district geometries' bbox
+    for(const f of state.districts){
+      const g = f.geometry;
+      if(!g) continue;
+      const coords = g.coordinates;
+      if(!coords) continue;
+      // Compute bbox on the fly (cheap subset of server logic)
+      let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+      (function walk(c){
+        if(!Array.isArray(c)) return;
+        if(c.length && typeof c[0] === "number"){
+          const lngC = c[0], latC = c[1];
+          if(!Number.isFinite(latC) || !Number.isFinite(lngC)) return;
+          if(latC < minLat) minLat = latC;
+          if(latC > maxLat) maxLat = latC;
+          if(lngC < minLng) minLng = lngC;
+          if(lngC > maxLng) maxLng = lngC;
+          return;
+        }
+        for(const sub of c) walk(sub);
+      })(coords);
+      if(!Number.isFinite(minLat)) continue;
+      if(lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng){
+        return (f.properties?.risk_level) || null;
+      }
+    }
+    return null;
+  }
+
+  function startAutoTracking(){
+    if(state.watchId != null) return;
+    if(!navigator.geolocation) return;
+    state.watchMode = "auto";
+    $("trackPill").textContent = "🛰️ Live tracking: ON (AUTO)";
+    state.watchId = navigator.geolocation.watchPosition((pos) => {
+      onLocation(pos);
+      $("trackPill").textContent = state.watchMode === "auto" ? "🛰️ Live tracking: ON (AUTO)" : "🛰️ Live tracking: ON";
+    }, () => {
+      toast("Live tracking error");
+    }, { enableHighAccuracy:true, maximumAge: 2000, timeout: 12000 });
+  }
+
+  function stopTrackingIfAuto(){
+    if(state.watchId == null) return;
+    if(state.watchMode !== "auto") return;
+    navigator.geolocation.clearWatch(state.watchId);
+    state.watchId = null;
+    state.watchMode = null;
+    $("trackPill").textContent = "🛰️ Live tracking: OFF";
+    toast("Left high-risk area. Live tracking OFF");
+  }
+
+  function updateRiskAuto(lat, lng){
+    const risk = getRiskAt(lat, lng);
+    if(risk === state.currentRisk) return;
+    state.currentRisk = risk;
+
+    if(risk === "high"){
+      toast("High-risk area detected. Live tracking enabled.");
+      if(state.watchId == null) startAutoTracking();
+      return;
+    }
+
+    if(risk === "medium"){
+      toast("Medium-risk area.");
+      stopTrackingIfAuto();
+      return;
+    }
+
+    if(risk === "low"){
+      stopTrackingIfAuto();
+      return;
+    }
+  }
+
+  async function loadNearby(){
+    if(!state.lastPos){
+      try{ onLocation(await getCurrentPosition()); }
+      catch{ toast("Enable location to search nearby"); return; }
+    }
+    const {latitude, longitude} = state.lastPos.coords;
+    setStatus("Searching nearby safe places…");
+    try{
+      const res = await fetch(`/api/nearby?lat=${encodeURIComponent(latitude)}&lng=${encodeURIComponent(longitude)}&kinds=police,hospital&radius_m=2500`);
+      const data = await res.json();
+      const places = data.places || [];
+      state.safeLayer.clearLayers();
+      for(const pl of places){
+        const iconColor = String(pl.type).includes("police") ? "#2ee59d" : "#6aa6ff";
+        const marker = L.circleMarker([pl.lat, pl.lng], { radius: 7, color: iconColor, weight:2, fillOpacity: 0.25 });
+        marker.bindPopup(`<b>${escapeHtml(pl.name)}</b><br>${escapeHtml(pl.type)}<br>${escapeHtml(pl.address || "")}`);
+        marker.addTo(state.safeLayer);
+      }
+      $("safeCountPill").textContent = `Safe places: ${places.length}`;
+      if(data.error) toast(data.error);
+      setStatus("Nearby safe places updated.");
+    }catch{
+      setStatus("Nearby search failed. Try again.");
+      toast("Nearby search failed");
+    }
+  }
+
+  async function sendSOS(trigger){
+    try{
+      const pos = state.lastPos || await getCurrentPosition();
+      onLocation(pos);
+      const payload = {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        trigger,
+        note: $("noteInput").value.trim(),
+        contacts: getContacts()
+      };
+      setStatus("Sending SOS…");
+      const res = await fetch("/send_alert", {
+        method:"POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if(data.telegram_configured === false){
+        toast("Telegram not configured. Showing preview.");
+        openModal("Telegram not configured", `Set environment variables <b>TELEGRAM_TOKEN</b> and <b>TELEGRAM_CHAT_ID</b> then restart the server.<br><br><b>Preview</b><br><pre style="white-space:pre-wrap">${escapeHtml(data.message_preview || "")}</pre>`);
+      }else{
+        toast("Alert sent");
+      }
+      setStatus(data.status || "SOS sent");
+    }catch(e){
+      setStatus("SOS failed. Check location permission.");
+      toast("SOS failed");
+    }
+  }
+
+  function toggleLiveTracking(){
+    if(state.watchId != null){
+      navigator.geolocation.clearWatch(state.watchId);
+      state.watchId = null;
+      state.watchMode = null;
+      $("trackPill").textContent = "🛰️ Live tracking: OFF";
+      setStatus("Live tracking stopped.");
+      toast("Live tracking OFF");
+      return;
+    }
+    if(!navigator.geolocation){ toast("Geolocation not supported"); return; }
+    setStatus("Live tracking started…");
+    state.watchMode = "manual";
+    state.watchId = navigator.geolocation.watchPosition((pos) => {
+      onLocation(pos);
+      $("trackPill").textContent = state.watchMode === "auto" ? "🛰️ Live tracking: ON (AUTO)" : "🛰️ Live tracking: ON";
+    }, () => {
+      toast("Live tracking error");
+    }, { enableHighAccuracy:true, maximumAge: 2000, timeout: 12000 });
+    toast("Live tracking ON");
+  }
+
+  function shareLiveLink(){
+    if(!state.lastPos){ toast("Location not available yet"); return; }
+    const {latitude, longitude} = state.lastPos.coords;
+    const link = `https://maps.google.com/?q=${latitude},${longitude}`;
+    navigator.clipboard?.writeText(link).then(() => toast("Location link copied")).catch(() => {
+      openModal("Share location", `Copy this link:<br><pre>${escapeHtml(link)}</pre>`);
+    });
+  }
+
+  // Voice trigger
+  function toggleVoice(){
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SpeechRecognition){ toast("Voice recognition not supported here"); return; }
+    if(state.voiceOn){
+      state.voiceOn = false;
+      try{ state.speechRec?.stop(); }catch{}
+      $("voiceBtn").textContent = "Voice trigger: OFF";
+      toast("Voice trigger OFF");
+      return;
+    }
+    state.voiceOn = true;
+    const rec = new SpeechRecognition();
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.lang = "en-US";
+    rec.onresult = (evt) => {
+      let full = "";
+      for(const r of evt.results){
+        full += (r[0]?.transcript || "") + " ";
+      }
+      const text = full.toLowerCase();
+      if(text.includes("help") || text.includes("emergency") || text.includes("sos")){
+        toast("Voice trigger detected");
+        sendSOS("voice");
+      }
+    };
+    rec.onerror = () => {
+      toast("Voice trigger error");
+      state.voiceOn = false;
+      $("voiceBtn").textContent = "Voice trigger: OFF";
+    };
+    rec.onend = () => {
+      if(state.voiceOn){
+        try{ rec.start(); }catch{}
+      }
+    };
+    state.speechRec = rec;
+    try{
+      rec.start();
+      $("voiceBtn").textContent = "Voice trigger: ON";
+      toast("Voice trigger ON");
+    }catch{
+      state.voiceOn = false;
+      toast("Voice trigger blocked");
+    }
+  }
+
+  // Shake trigger (basic)
+  function toggleShake(){
+    if(state.shakeOn){
+      state.shakeOn = false;
+      $("shakeBtn").textContent = "Shake trigger: OFF";
+      window.removeEventListener("devicemotion", onMotion);
+      toast("Shake trigger OFF");
+      return;
+    }
+    state.shakeOn = true;
+    $("shakeBtn").textContent = "Shake trigger: ON";
+    window.addEventListener("devicemotion", onMotion);
+    toast("Shake trigger ON");
+  }
+
+  function onMotion(e){
+    const a = e.accelerationIncludingGravity;
+    if(!a) return;
+    const magnitude = Math.abs(a.x || 0) + Math.abs(a.y || 0) + Math.abs(a.z || 0);
+    const now = Date.now();
+    if(magnitude > 30 && now - state.shakeLast > 2500){
+      state.shakeLast = now;
+      toast("Shake detected");
+      sendSOS("shake");
+    }
+  }
+
+  // Siren (WebAudio)
+  function toggleSiren(){
+    if(state.sirenOn){
+      state.sirenOn = false;
+      $("sirenBtn").textContent = "Siren";
+      try{ state.sirenOsc?.stop(); }catch{}
+      try{ state.sirenCtx?.close(); }catch{}
+      state.sirenCtx = null; state.sirenOsc = null; state.sirenGain = null;
+      toast("Siren OFF");
+      return;
+    }
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.value = 880;
+      gain.gain.value = 0.0001;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      state.sirenCtx = ctx; state.sirenOsc = osc; state.sirenGain = gain;
+      state.sirenOn = true;
+      $("sirenBtn").textContent = "Siren: ON";
+      toast("Siren ON");
+      let up = true;
+      state._sirenInt = setInterval(() => {
+        if(!state.sirenOn) return clearInterval(state._sirenInt);
+        const f = up ? 980 : 720;
+        up = !up;
+        osc.frequency.setTargetAtTime(f, ctx.currentTime, 0.02);
+        gain.gain.setTargetAtTime(0.35, ctx.currentTime, 0.02);
+      }, 240);
+    }catch{
+      toast("Siren unavailable");
+    }
+  }
+
+  // Strobe (screen)
+  function toggleStrobe(){
+    state.strobeOn = !state.strobeOn;
+    $("strobeBtn").textContent = state.strobeOn ? "Strobe: ON" : "Strobe";
+    document.body.classList.toggle("strobeOn", state.strobeOn);
+    toast(state.strobeOn ? "Strobe ON" : "Strobe OFF");
+  }
+
+  // Fake call
+  function startFakeCall(){
+    $("callScreen").style.display = "block";
+    $("callName").textContent = "Incoming call • Emergency Contact";
+    state.fakeMuted = false;
+    $("callTimer").textContent = "Ringing…";
+    state.fakeCallStart = Date.now();
+    clearInterval(state.fakeCallTimer);
+    state.fakeCallTimer = setInterval(() => {
+      const s = Math.floor((Date.now() - state.fakeCallStart) / 1000);
+      if(s < 3) return;
+      $("callTimer").textContent = `00:${String(s).padStart(2,"0")}`;
+    }, 500);
+    toast("Fake call started");
+  }
+
+  function toggleFakeMute(){
+    state.fakeMuted = !state.fakeMuted;
+    toast(state.fakeMuted ? "Muted" : "Unmuted");
+  }
+
+  function endFakeCall(){
+    $("callScreen").style.display = "none";
+    clearInterval(state.fakeCallTimer);
+    state.fakeCallTimer = null;
+    toast("Fake call ended");
+  }
+
+  function copyEmergencyScript(){
+    const script = "I feel unsafe. Please stay on the line with me. I’m sharing my location now. If I stop responding, call local emergency services.";
+    navigator.clipboard?.writeText(script).then(() => toast("Script copied")).catch(() => {
+      openModal("Emergency script", `<pre style="white-space:pre-wrap">${escapeHtml(script)}</pre>`);
+    });
+  }
+
+  // Chat assistant
+  async function sendChat(){
+    const msg = $("chatInput").value.trim();
+    if(!msg){ toast("Type a message"); return; }
+    $("chatReply").textContent = "Thinking…";
+    const pos = state.lastPos;
+    try{
+      const res = await fetch("/api/chat", {
+        method:"POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ message: msg, lat: pos?.coords?.latitude, lng: pos?.coords?.longitude })
+      });
+      const data = await res.json();
+      $("chatReply").textContent = data.response || "…";
+      if(data.action === "trigger_sos"){
+        sendSOS("chat");
+      }else if(data.action === "suggest_nearby"){
+        loadNearby();
+      }
+    }catch{
+      $("chatReply").textContent = "Chat unavailable. Try again.";
+    }
+  }
+
+  function quickChat(text){
+    $("chatInput").value = text;
+    sendChat();
+  }
+
+  // Modal info
+  function openModal(title, bodyHtml){
+    $("modalTitle").textContent = title;
+    $("modalBody").innerHTML = bodyHtml;
+    $("modalBackdrop").style.display = "block";
+    $("modal").style.display = "block";
+  }
+  function closeModal(){
+    $("modalBackdrop").style.display = "none";
+    $("modal").style.display = "none";
+  }
+  function openInfo(){
+    openModal("How this demo works", `
+      <div style="line-height:1.5">
+        <b>Map</b>: OpenStreetMap + your live GPS location.<br>
+        <b>Nearby</b>: searches police/hospital via OpenStreetMap (Overpass).<br>
+        <b>SOS</b>: posts to <code>/send_alert</code>. If Telegram isn’t configured, you’ll see a preview.<br>
+        <b>Voice/Shake</b>: triggers SOS when supported by your browser/device.<br><br>
+        To enable Telegram alerts, set environment variables:<br>
+        <pre style="white-space:pre-wrap">TELEGRAM_TOKEN=...<br>TELEGRAM_CHAT_ID=...</pre>
+      </div>
+    `);
+  }
+
+  $("modalBackdrop").addEventListener("click", closeModal);
+  window.addEventListener("keydown", (e) => { if(e.key === "Escape") closeModal(); });
+
+  init();
+</script>
+</body>
+</html>
